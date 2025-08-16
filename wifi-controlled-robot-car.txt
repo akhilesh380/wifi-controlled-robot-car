@@ -1,0 +1,145 @@
+#define BLYNK_TEMPLATE_ID "TMPL30x2spqWq"
+#define BLYNK_TEMPLATE_NAME "car"
+#define BLYNK_AUTH_TOKEN "M_1qzuHvKi0pqNdPAJp4G2eC85crK_lP"
+
+// Include the necessary libraries
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+
+// Motor Driver Pins
+#define IN1 D5
+#define IN2 D6
+#define IN3 D7
+#define IN4 D8
+#define ENA D1  // PWM control for Motor 1 speed
+#define ENB D2  // PWM control for Motor 2 speed
+
+// Wi-Fi credentials
+char ssid[] = "Abhii96k";
+char pass[] = "123456789";
+
+// Initialize Blynk
+BlynkTimer timer;
+
+int motorSpeed = 255; // Default speed (maximum)
+
+void setup() {
+  // Start serial communication
+  Serial.begin(115200);
+
+  // Connect to Wi-Fi
+  WiFi.begin(ssid, pass);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("Connected to Wi-Fi");
+
+  // Connect to Blynk
+  Blynk.begin(BLYNK_AUTH_TOKEN, ssid, pass);
+
+  // Motor pin setup
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  pinMode(ENA, OUTPUT);
+  pinMode(ENB, OUTPUT);
+  
+  // Set PWM frequency (for ESP8266)
+  analogWriteFreq(1000);  // Set PWM frequency to 1 kHz
+}
+
+void loop() {
+  // Blynk routine
+  Blynk.run();
+  timer.run(); // Keep Blynk running
+}
+
+// Blynk Button - Move Forward
+BLYNK_WRITE(V1) {
+  if (param.asInt()) {
+    moveForward();
+  } else {
+    stopCar();
+  }
+}
+
+// Blynk Button - Move Backward
+BLYNK_WRITE(V2) {
+  if (param.asInt()) {
+    moveBackward();
+  } else {
+    stopCar();
+  }
+}
+
+// Blynk Button - Turn Left
+BLYNK_WRITE(V3) {
+  if (param.asInt()) {
+    turnLeft();
+  } else {
+    stopCar();
+  }
+}
+
+// Blynk Button - Turn Right
+BLYNK_WRITE(V4) {
+  if (param.asInt()) {
+    turnRight();
+  } else {
+    stopCar();
+  }
+}
+
+// Blynk Slider - Speed Control
+BLYNK_WRITE(V5) {
+  motorSpeed = param.asInt(); // Get slider value (0-255)
+  updateSpeed(); // Update motor speed
+}
+
+void moveForward() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  updateSpeed(); // Update speed after moving
+}
+
+void moveBackward() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  updateSpeed(); // Update speed after moving
+}
+
+void turnLeft() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH);
+  digitalWrite(IN4, LOW);
+  updateSpeed(); // Update speed after turning
+}
+
+void turnRight() {
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, HIGH);
+  updateSpeed(); // Update speed after turning
+}
+
+void stopCar() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+  updateSpeed(); // Stop motors
+}
+
+void updateSpeed() {
+  // Update the speed of the motors using PWM
+  analogWrite(ENA, motorSpeed); // Speed for motor 1
+  analogWrite(ENB, motorSpeed); // Speed for motor 2
+}
